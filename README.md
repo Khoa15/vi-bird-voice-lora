@@ -3,13 +3,28 @@
 LoRA fine-tune of **VieNeu-TTS v3 Turbo** so it reads **Vietnamese text in a bird-like voice**.
 [Tiếng Việt](README.vi.md)
 
-## Status
+## Results (first real run: Colab T4, Dec 22 2026, `bash run.sh` defaults)
 
-**Not run yet.** No numbers or audio in this repo come from a run. `results/` is filled by `run.sh`.
-The environment where this was written cannot reach huggingface.co and has no GPU, and the upstream
-trainer needs CUDA, so the run happens on a free Colab T4 (steps below).
+300 clips, 95 LoRA steps, about 2.5 min of training.
 
-The one thing that did run here: `birdify.py` on one real Vietnamese clip (`examples/audio_ref/example.wav` from the upstream repo): median pitch went from 233 Hz to 408 Hz (pYIN), in 4 s on CPU.
+| Eval (9 held-out rows) | step 0 | step 20 | step 40 | step 60 | step 80 | final |
+|---|---|---|---|---|---|---|
+| loss | 6.016 | 5.423 | 5.174 | 5.088 | 5.060 | 5.058 |
+| acc_cb0 | 0.057 | 0.077 | 0.167 | 0.165 | 0.171 | 0.169 |
+
+| Speaker similarity to ref.wav | base model, one-shot clone | LoRA |
+|---|---|---|
+| Tại sao bầu trời lại có màu xanh? | 0.415 | **0.454** |
+| Con mèo nhỏ ngủ trưa dưới gốc cây bên bờ ao. | **0.392** | 0.324 |
+| Một cộng một bằng hai, hai cộng hai bằng bốn. | **0.430** | 0.319 |
+
+What this says, honestly:
+- The LoRA learned something: eval loss fell 16% and codebook-0 accuracy tripled. Both had nearly flattened by step 60, while the learning rate decayed to zero at step 95.
+- It is still weak. Upstream says `acc_cb0` is usually 0.2–0.4 *before* training on its own voices; here it ends at 0.17. Likely cause (not verified): a +9 semitone voice is far from anything the base model has heard, so its audio codes are hard to predict.
+- The LoRA beat one-shot cloning on 1 of 3 sentences. Similarity uses VieNeu's speaker encoder, which was trained on human voices and may not measure "bird-like" well, and each number is one sampled clip. Three clips is too few to call a winner: listen to `results/*.wav`.
+- `voice 'vi_bird' (no reference codes — embedding only)` is expected: upstream LoRA voices are conditioned on the speaker embedding only, by design.
+
+Also ran in the build environment: `birdify.py` on one real Vietnamese clip from the upstream repo raised median pitch from 233 Hz to 408 Hz (pYIN).
 
 ## Choices
 
@@ -47,7 +62,7 @@ In Colab: Runtime → Change runtime type → T4 GPU. Upload `vi.zip` in the Fil
 ```
 
 Then download `vi/results/` (`base_clone_*.wav`, `lora_*.wav`, `speaker_similarity.md`, `train.out`).
-Options: `N=500 STEPS=7 bash run.sh` (more clips, less extreme pitch).
+Options: `N=900 bash run.sh` (more clips and steps; the first parquet shard has ~1000), `STEPS=6` (less extreme pitch).
 
 ## What to look at
 

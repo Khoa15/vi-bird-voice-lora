@@ -3,12 +3,28 @@
 LoRA fine-tune **VieNeu-TTS v3 Turbo** để model **đọc văn bản tiếng Việt bằng giọng giống tiếng chim**.
 [English](README.md)
 
-## Trạng thái
+## Kết quả (lần chạy thật đầu tiên: Colab T4, 22/12/2026, `bash run.sh` mặc định)
 
-**Chưa chạy.** Không có số liệu hay audio nào trong repo này là từ một lần chạy. `results/` do `run.sh` tạo ra.
-Môi trường viết code không vào được huggingface.co và không có GPU, còn script train gốc cần CUDA, nên chạy trên Colab T4 miễn phí (các bước bên dưới).
+300 clip, 95 bước LoRA, train khoảng 2,5 phút.
 
-Phần duy nhất đã chạy thật ở đây: `birdify.py` trên một clip tiếng Việt thật (`examples/audio_ref/example.wav` của repo upstream): cao độ trung vị từ 233 Hz lên 408 Hz (đo bằng pYIN), mất 4 giây trên CPU.
+| Eval (9 dòng giữ riêng) | bước 0 | bước 20 | bước 40 | bước 60 | bước 80 | cuối |
+|---|---|---|---|---|---|---|
+| loss | 6.016 | 5.423 | 5.174 | 5.088 | 5.060 | 5.058 |
+| acc_cb0 | 0.057 | 0.077 | 0.167 | 0.165 | 0.171 | 0.169 |
+
+| Độ giống giọng so với ref.wav | model gốc, clone một lần | LoRA |
+|---|---|---|
+| Tại sao bầu trời lại có màu xanh? | 0.415 | **0.454** |
+| Con mèo nhỏ ngủ trưa dưới gốc cây bên bờ ao. | **0.392** | 0.324 |
+| Một cộng một bằng hai, hai cộng hai bằng bốn. | **0.430** | 0.319 |
+
+Đọc kết quả cho thật:
+- LoRA có học: eval loss giảm 16%, độ chính xác codebook 0 tăng gấp ba. Cả hai gần như đứng từ bước 60, trong khi learning rate giảm về 0 ở bước 95.
+- Vẫn còn yếu. Upstream nói `acc_cb0` thường 0.2–0.4 *trước khi* train trên giọng của họ; ở đây cuối cùng chỉ 0.17. Nguyên nhân có thể (chưa kiểm chứng): giọng nâng 9 nửa cung khác xa mọi giọng model gốc từng nghe, nên mã audio khó đoán.
+- LoRA thắng clone một lần ở 1/3 câu. Độ giống dùng speaker encoder của VieNeu, vốn train trên giọng người nên có thể không đo tốt độ "giống chim", và mỗi số chỉ là một clip sinh ngẫu nhiên. Ba clip là quá ít để kết luận: nghe `results/*.wav`.
+- Dòng `voice 'vi_bird' (no reference codes — embedding only)` là đúng thiết kế: giọng LoRA của upstream chỉ dựa vào speaker embedding.
+
+Cũng đã chạy ở môi trường viết code: `birdify.py` trên một clip tiếng Việt thật của repo upstream nâng cao độ trung vị từ 233 Hz lên 408 Hz (pYIN).
 
 ## Lựa chọn
 
@@ -46,7 +62,7 @@ Trong Colab: Runtime → Change runtime type → T4 GPU. Tải `vi.zip` lên ở
 ```
 
 Xong thì tải thư mục `vi/results/` về (`base_clone_*.wav`, `lora_*.wav`, `speaker_similarity.md`, `train.out`).
-Tuỳ chọn: `N=500 STEPS=7 bash run.sh` (nhiều clip hơn, giọng bớt cao).
+Tuỳ chọn: `N=900 bash run.sh` (nhiều clip và nhiều bước hơn; file parquet đầu có ~1000 clip), `STEPS=6` (giọng bớt cao).
 
 ## Xem gì
 
