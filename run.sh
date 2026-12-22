@@ -10,7 +10,7 @@ cd VieNeu-TTS && uv sync --extra finetune
 mkdir -p "$HERE/results"
 
 # 1. real data: N clips of one speaker + a held-out ref clip
-uv run --with datasets python "$HERE/get_data.py" --n "$N" --out finetune/dataset
+uv run python "$HERE/get_data.py" --n "$N" --out finetune/dataset
 
 # 1b. bird-like voice: pitch the real clips up (text unchanged)
 uv run --with librosa python "$HERE/birdify.py" finetune/dataset --steps "${STEPS:-9}"
